@@ -1,0 +1,59 @@
+namespace: fluentbit
+
+stack:
+  defines: runnable
+  inherits: fluentbit/base
+
+  metadata:
+    name: Fluent Bit Stack
+    description: Production-oriented standalone Fluent Bit stack. Services remain internal by default because the health and forward endpoints are not authenticated; expose them only through an inherited template that adds appropriate network controls.
+    tags: observability, standalone, production
+
+  services:
+    http:
+      container: fluent-bit
+      port: 2020
+      protocol: tcp
+      publish: false
+      description: Internal unauthenticated HTTP health and metrics endpoint; intentionally not exposed publicly in the production stack.
+    forward:
+      container: fluent-bit
+      port: 24224
+      protocol: tcp
+      publish: false
+      description: Internal forward protocol input for workloads on the Monk network.
+
+stack-local:
+  defines: runnable
+  inherits: fluentbit/base
+
+  metadata:
+    name: Fluent Bit Stack Local
+    description: Local verification flavor of the standalone stack. It publishes non-privileged host ports for health checks and local forward-protocol testing; use the production stack for deployments where these unauthenticated endpoints should stay internal.
+    tags: observability, standalone, local
+
+  variables:
+    http-host-port:
+      type: int
+      value: 12020
+      description: Local host port for the Fluent Bit HTTP health service.
+    forward-host-port:
+      type: int
+      value: 12424
+      description: Local host port for the Fluent Bit forward TCP input.
+
+  services:
+    http:
+      container: fluent-bit
+      port: 2020
+      protocol: tcp
+      publish: true
+      host-port: <- $http-host-port
+      description: Published local HTTP endpoint for /api/v1/health and runtime metrics.
+    forward:
+      container: fluent-bit
+      port: 24224
+      protocol: tcp
+      publish: true
+      host-port: <- $forward-host-port
+      description: Published local forward protocol input for test clients.

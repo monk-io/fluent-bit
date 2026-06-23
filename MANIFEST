@@ -1,0 +1,3 @@
+REPO fluentbit
+LOAD fluent-bit.yaml fluent-bit-example.yaml fluent-bit-stack.yaml
+ENTRY fluentbit/stack-local
