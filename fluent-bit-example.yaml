@@ -1,0 +1,36 @@
+namespace: fluentbit
+
+example:
+  defines: runnable
+  inherits: fluentbit/base
+
+  metadata:
+    name: Fluent Bit Component Example
+    description: Local composition example for the reusable Fluent Bit component. It publishes a health endpoint and forward input on non-privileged host ports so the component can be verified from outside Monk.
+    tags: observability, example, local
+
+  variables:
+    http-host-port:
+      type: int
+      value: 12021
+      description: Local host port for the example Fluent Bit HTTP health service.
+    forward-host-port:
+      type: int
+      value: 12425
+      description: Local host port for the example Fluent Bit forward TCP input.
+
+  services:
+    http:
+      container: fluent-bit
+      port: 2020
+      protocol: tcp
+      publish: true
+      host-port: <- $http-host-port
+      description: Published local HTTP endpoint for /api/v1/health and runtime metrics.
+    forward:
+      container: fluent-bit
+      port: 24224
+      protocol: tcp
+      publish: true
+      host-port: <- $forward-host-port
+      description: Published local forward protocol input for test clients.

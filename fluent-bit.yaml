@@ -1,0 +1,64 @@
+namespace: fluentbit
+
+base:
+  defines: runnable
+
+  metadata:
+    name: Fluent Bit
+    description: Reusable Fluent Bit collector component with dummy and forward inputs, stdout output, and an internal HTTP health endpoint. It has no hard runtime dependencies; optional sinks such as Elasticsearch, OpenSearch, Loki, Kafka, S3, or HTTP outputs can be wired by inheriting this component and replacing the mounted configuration.
+    tags: observability, logs, metrics, traces, collector, forwarder
+
+  containers:
+    fluent-bit:
+      image: fluent/fluent-bit:latest
+      restart: unless-stopped
+      privileged: false
+      cap-drop:
+        - ALL
+      logs:
+        quota: 100M
+        count: 5
+
+  services:
+    http:
+      container: fluent-bit
+      port: 2020
+      protocol: tcp
+      publish: false
+      description: Internal Fluent Bit HTTP server exposing /api/v1/health and runtime metrics.
+    forward:
+      container: fluent-bit
+      port: 24224
+      protocol: tcp
+      publish: false
+      description: Internal Fluent Bit forward protocol input for other Monk workloads to send events.
+
+  files:
+    fluent-bit-conf:
+      container: fluent-bit
+      path: /fluent-bit/etc/fluent-bit.conf
+      raw: false
+      contents: |
+        [SERVICE]
+            Flush        1
+            Daemon       Off
+            Log_Level    info
+            HTTP_Server  On
+            HTTP_Listen  0.0.0.0
+            HTTP_Port    2020
+            Health_Check On
+
+        [INPUT]
+            Name         dummy
+            Tag          monk.health
+            Dummy        {"message":"monk fluent-bit self-check"}
+            Rate         1
+
+        [INPUT]
+            Name         forward
+            Listen       0.0.0.0
+            Port         24224
+
+        [OUTPUT]
+            Name         stdout
+            Match        *
