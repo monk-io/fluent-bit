@@ -24,13 +24,11 @@ example:
       container: fluent-bit
       port: 2020
       protocol: tcp
-      publish: true
       host-port: <- $http-host-port
       description: Published local HTTP endpoint for /api/v1/health and runtime metrics.
     forward:
       container: fluent-bit
       port: 24224
       protocol: tcp
-      publish: true
       host-port: <- $forward-host-port
       description: Published local forward protocol input for test clients.
